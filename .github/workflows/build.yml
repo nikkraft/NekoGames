@@ -1,5 +1,12 @@
 name: APK
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Версия, например 1.0 (пусто = из проекта)"
+        required: false
+        type: string
 permissions:
   contents: write
 jobs:
@@ -8,6 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: if [ -f project.zip ]; then unzip -o project.zip -x '.github/*'; fi
+      - name: Версия
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          [ -z "$INPUT" ] && exit 0
+          [[ "$INPUT" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "Версия: только цифры и точки"; exit 1; }
+          sed -i "s/versionName = \"[^\"]*\"/versionName = \"$INPUT\"/" app/build.gradle.kts
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 17}
       - uses: gradle/actions/setup-gradle@v4
